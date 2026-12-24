@@ -6,6 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -700,24 +707,11 @@ private fun WordTreeHome(
                 }
             }
         } else if (chosenBranch == null && query.isBlank()) {
-            categories.chunked(2).forEachIndexed { index, pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { (name, entries) ->
-                        Card(
-                            onClick = { chosenBranch = name },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = if (index % 2 == 0) Color(0xFF102B25) else Color(0xFF172638))
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 17.dp, horizontal = 10.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(if (index % 3 == 0) "🌿" else if (index % 3 == 1) "🍀" else "🌱", style = MaterialTheme.typography.headlineMedium)
-                                Text(name, style = MaterialTheme.typography.titleSmall, color = Color(0xFFEAF4E7), maxLines = 2)
-                                Text("${entries.size} words", color = leaf, style = MaterialTheme.typography.labelMedium)
-                                Text("Explore branch  ›", color = Color(0xFFB6C9B9), style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+            WordTreeMap(categories.take(7), onBranch = { chosenBranch = it })
+            Text("Tap a branch to explore its words.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            categories.drop(7).take(8).forEach { (name, entries) ->
+                TextButton(onClick = { chosenBranch = name }, modifier = Modifier.fillMaxWidth()) {
+                    Text("🌿  $name  •  ${entries.size} words", modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -748,6 +742,63 @@ private fun WordTreeHome(
             Button(onClick = onOpenReview, modifier = Modifier.weight(1f)) { Text("Revision garden") }
         }
         OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth()) { Text("View your learning progress  →") }
+    }
+}
+
+
+@Composable
+private fun WordTreeMap(branches: List<Pair<String, List<VocabWord>>>, onBranch: (String) -> Unit) {
+    val wood = Color(0xFFB77A35)
+    val glow = Color(0xFFFFD36D)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF071B1C))) {
+        val w = maxWidth
+        val h = maxHeight
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width * .5f
+            val base = size.height * .94f
+            val crown = size.height * .28f
+            val trunk = Path().apply {
+                moveTo(cx - 17.dp.toPx(), base)
+                cubicTo(cx - 28.dp.toPx(), size.height*.72f, cx - 4.dp.toPx(), size.height*.54f, cx, crown)
+                cubicTo(cx + 3.dp.toPx(), size.height*.55f, cx + 28.dp.toPx(), size.height*.73f, cx + 18.dp.toPx(), base)
+                close()
+            }
+            drawPath(trunk, wood)
+            drawLine(glow, Offset(cx, size.height*.78f), Offset(cx, crown+12.dp.toPx()), 5.dp.toPx())
+            val limbs = listOf(
+                Offset(cx, size.height*.69f) to Offset(size.width*.18f, size.height*.40f),
+                Offset(cx, size.height*.61f) to Offset(size.width*.82f, size.height*.37f),
+                Offset(cx, size.height*.52f) to Offset(size.width*.30f, size.height*.22f),
+                Offset(cx, size.height*.45f) to Offset(size.width*.70f, size.height*.19f),
+                Offset(cx, size.height*.38f) to Offset(size.width*.50f, size.height*.10f)
+            )
+            limbs.forEach { (a,b) ->
+                drawLine(wood, a, b, 8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(glow, a, b, 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            listOf(.12f to .18f,.23f to .11f,.38f to .08f,.62f to .08f,.77f to .13f,.88f to .22f,.08f to .34f,.92f to .34f,.18f to .52f,.82f to .52f).forEachIndexed { i,p ->
+                drawCircle(if(i%2==0) Color(0xFF2E9B55) else Color(0xFF67B95A), 10.dp.toPx(), Offset(size.width*p.first,size.height*p.second))
+            }
+        }
+        val spots = listOf(.50f to .10f,.16f to .30f,.84f to .30f,.27f to .56f,.73f to .56f,.50f to .40f,.50f to .73f)
+        branches.forEachIndexed { i, pair ->
+            val (name, entries) = pair
+            val spot = spots[i]
+            Box(
+                Modifier.offset(x=w*spot.first-49.dp,y=h*spot.second-42.dp).size(98.dp,84.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(if(i==0) Color(0xFF164C32) else Color(0xE6102928))
+                    .border(1.5.dp,if(i==0) glow else Color(0xFF75C87B),RoundedCornerShape(24.dp))
+                    .clickable { onBranch(name) }.padding(5.dp),
+                contentAlignment=androidx.compose.ui.Alignment.Center
+            ) {
+                Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                    Text(if(i==0) "🌳" else "🍃",style=MaterialTheme.typography.titleMedium)
+                    Text(name,color=Color.White,style=MaterialTheme.typography.labelMedium,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(entries.size.toString(),color=Color(0xFFB9F58C),style=MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
     }
 }
 
