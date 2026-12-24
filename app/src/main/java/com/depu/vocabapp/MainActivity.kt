@@ -635,19 +635,27 @@ private fun WordTreeHome(
     val leaf = Color(0xFF8DEB77)
     var query by remember { mutableStateOf("") }
     var chosenBranch by remember { mutableStateOf<String?>(null) }
+    fun pathsFor(entry: VocabWord): List<String> =
+        entry.tags.split(',', ';', '|').map { it.trim().trim('/') }.filter { it.isNotBlank() }
+            .ifEmpty { listOf("General") }
     val categories = remember(words) {
         words.flatMap { entry ->
-            val names = entry.tags.split(',', ';', '|').map { it.trim() }.filter { it.isNotBlank() }
-            (if (names.isEmpty()) listOf("General") else names.take(3)).map { it to entry }
+            pathsFor(entry).map { it.substringBefore('/') to entry }
         }.groupBy({ it.first }, { it.second })
             .mapValues { (_, entries) -> entries.distinctBy { it.id } }
-            .toList()
-            .sortedByDescending { it.second.size }
+            .toList().sortedByDescending { it.second.size }
+    }
+    val subcategories = remember(words, chosenBranch) {
+        if (chosenBranch == null) emptyList() else words.flatMap { entry ->
+            pathsFor(entry).mapNotNull { path ->
+                if (path.startsWith("$chosenBranch/", ignoreCase = true)) path.removePrefix("$chosenBranch/").substringBefore('/').takeIf { it.isNotBlank() }?.let { it to entry } else null
+            }
+        }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinctBy { word -> word.id } }.toList().sortedByDescending { it.second.size }
     }
     val visibleWords = remember(words, chosenBranch, query) {
         words.filter { entry ->
-            (chosenBranch == null || entry.tags.split(',', ';', '|').any { it.trim().equals(chosenBranch, true) } || (chosenBranch == "General" && entry.tags.isBlank())) &&
-                (query.isBlank() || listOf(entry.word, entry.banglaMeaning, entry.englishDefinition, entry.tags, entry.synonym.orEmpty()).any { it.contains(query, true) })
+            (chosenBranch == null || pathsFor(entry).any { it.equals(chosenBranch, true) || it.startsWith("$chosenBranch/", true) } || (chosenBranch == "General" && entry.tags.isBlank())) &&
+                (query.isBlank() || listOf(entry.word, entry.banglaMeaning, entry.englishDefinition, entry.tags, entry.synonym.orEmpty(), entry.antonym.orEmpty()).any { it.contains(query, true) })
         }.sortedBy { it.word.lowercase() }
     }
     val total = words.size
@@ -695,8 +703,8 @@ private fun WordTreeHome(
             shape = RoundedCornerShape(18.dp)
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (chosenBranch == null) "Explore your branches" else chosenBranch!!, style = MaterialTheme.typography.titleLarge)
-            if (chosenBranch != null) TextButton(onClick = { chosenBranch = null }) { Text("All branches") }
+            Text(if (chosenBranch == null) "Explore your branches" else chosenBranch!!.replace("/", "  ›  "), style = MaterialTheme.typography.titleLarge)
+            if (chosenBranch != null) TextButton(onClick = { chosenBranch = chosenBranch!!.substringBeforeLast("/", "").ifBlank { "" }.ifBlank { null } }) { Text("Back") }
         }
         if (categories.isEmpty()) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
@@ -716,6 +724,17 @@ private fun WordTreeHome(
             }
         }
         if (chosenBranch != null || query.isNotBlank()) {
+            if (subcategories.isNotEmpty()) {
+                Text("Sub-branches", style = MaterialTheme.typography.titleMedium)
+                subcategories.forEach { (name, entries) ->
+                    Card(onClick = { chosenBranch = "$chosenBranch/$name" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("🌿  $name")
+                            Text("${entries.size} words  ›", color = leaf)
+                        }
+                    }
+                }
+            }
             Text("${visibleWords.size} words in this view", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             if (visibleWords.isEmpty()) Text("No matching words in this branch.")
             visibleWords.take(250).forEach { entry ->
