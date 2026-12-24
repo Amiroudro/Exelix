@@ -201,7 +201,7 @@ fun ExelixApp(dao: VocabDao) {
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = Color(0xFF66C99B), secondary = Color(0xFFFF8585)) else lightColorScheme(primary = Color(0xFF176B48), secondary = Color(0xFFD62828))) {
         Scaffold(
-            topBar = { TopAppBar(title = { Column { Text("Exelix"); Text("Vocabulary, built for steady progress", style = MaterialTheme.typography.bodySmall) } }) },
+            topBar = { TopAppBar(title = { Column { Text("Exelix"); Text("The Word Tree • Every word has a place", style = MaterialTheme.typography.bodySmall) } }) },
             bottomBar = {
                 NavigationBar {
                     listOf("Home", "Library", "Review", "History", "More").forEach { name ->
@@ -215,7 +215,7 @@ fun ExelixApp(dao: VocabDao) {
                         NavigationBarItem(
                             selected = tab == name || (name == "More" && tab in listOf("Analytics", "Backup", "Settings")),
                             onClick = { tab = name },
-                            label = { Text(name) },
+                            label = { Text(when (name) { "Home" -> "Word Tree"; "Library" -> "Explore"; "History" -> "Progress"; else -> name }) },
                             icon = { Icon(icon, contentDescription = name) }
                         )
                     }
