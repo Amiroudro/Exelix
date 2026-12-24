@@ -287,8 +287,8 @@ fun ExelixApp(dao: VocabDao) {
                         if (allReviewCount == 0) Text("No review history yet. Review vocabulary to start building analytics.")
                     }
                     "More" -> {
-                        Text("More tools", style = MaterialTheme.typography.headlineSmall)
-                        Text("Study insights, backup, and app preferences.")
+                        Text("Your learning forest", style = MaterialTheme.typography.headlineSmall)
+                        Text("Track your growth, protect your vocabulary, and shape your study experience.")
                         listOf(
                             Triple("Analytics", "Learning trends, recall, activity, and streaks.", "Analytics"),
                             Triple("Backup & transfer", "Export or restore your vocabulary backup.", "Backup"),
@@ -394,7 +394,7 @@ fun ExelixApp(dao: VocabDao) {
                         }
                     }
                     "Review" -> {
-                        Text("Review queue", style = MaterialTheme.typography.headlineSmall)
+                        Text("Revision Garden", style = MaterialTheme.typography.headlineSmall)
                         Text("${due.size} due now", style = MaterialTheme.typography.labelLarge)
                         Text("Completed this session: $sessionReviewed", style = MaterialTheme.typography.bodyMedium)
                         val sessionTotal = (sessionReviewed + due.size).coerceAtLeast(1)
@@ -603,7 +603,7 @@ fun ExelixApp(dao: VocabDao) {
                     OutlinedTextField(antonyms, { antonyms = it }, label = { Text("Antonyms") })
                     OutlinedTextField(collocations, { collocations = it }, label = { Text("Collocations") })
                     OutlinedTextField(source, { source = it }, label = { Text("Source / exam") })
-                    OutlinedTextField(tags, { tags = it }, label = { Text("Tags") })
+                    OutlinedTextField(tags, { tags = it }, label = { Text("Tree branches / tags") }, supportingText = { Text("Separate branches with commas. Use / for nested branches, e.g. Politics/Government/Policy.") })
                     if (feedback.isNotBlank()) Text(feedback, color = MaterialTheme.colorScheme.primary)
                 }
             },
