@@ -188,6 +188,7 @@ fun ExelixApp(dao: VocabDao) {
     var tags by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("") }
     var sessionReviewed by remember { mutableIntStateOf(0) }
+    var selectedTreeWord by remember { mutableStateOf<VocabWord?>(null) }
     val due = ReviewQueue.dueFirst(words, System.currentTimeMillis())
     val filtered = words.filter { listOf(it.word, it.banglaMeaning, it.englishDefinition, it.partOfSpeech, it.tags, it.synonym.orEmpty(), it.antonym.orEmpty(), it.collocation.orEmpty(), it.examSourceRef.orEmpty()).any { value -> value.contains(search, ignoreCase = true) } }
 
@@ -217,29 +218,16 @@ fun ExelixApp(dao: VocabDao) {
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 10.dp).then(if (tab in listOf("Home", "Analytics", "More", "Backup", "Settings")) Modifier.verticalScroll(rememberScrollState()) else Modifier), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
                     "Home" -> {
-                        Text("Study overview", style = MaterialTheme.typography.headlineSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SummaryCard("Vocabulary", wordCount.toString(), Modifier.weight(1f))
-                            SummaryCard("Due now", due.size.toString(), Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SummaryCard("Mastered", masteredCount.toString(), Modifier.weight(1f))
-                            SummaryCard("Learning", words.count { it.masteryStatus == "Learning" }.toString(), Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SummaryCard("Today's reviews", reviewedToday.toString(), Modifier.weight(1f))
-                            SummaryCard("Remembered", rememberedToday.toString(), Modifier.weight(1f))
-                        }
-                        Text("This week", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SummaryCard("Reviews", reviewedThisWeek.toString(), Modifier.weight(1f))
-                            SummaryCard("Recall", if (reviewedThisWeek == 0) "—" else "$weeklyRecallPercent%", Modifier.weight(1f))
-                        }
-                        Text(text = if (reviewedThisWeek == 0) { "Start a review session to build your learning insights." } else { "${rememberedThisWeek} remembered from ${reviewedThisWeek} review attempts over the last 7 days." })
-                        Text("Daily goal: $reviewedToday / $dailyGoal reviews")
-                        LinearProgressIndicator(progress = { (reviewedToday.toFloat() / dailyGoal).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                        Text(if (reviewedToday >= dailyGoal) "Daily goal reached!" else "Open Analytics for daily activity, streaks, and detailed learning stats.")
-                        Text("Offline-first. Your vocabulary is stored in the app's local database.")
+                        WordTreeHome(
+                            words = words,
+                            dueCount = due.size,
+                            masteredCount = masteredCount,
+                            learningCount = words.count { it.masteryStatus == "Learning" },
+                            onOpenWord = { selectedTreeWord = it },
+                            onOpenLibrary = { tab = "Library" },
+                            onOpenReview = { tab = "Review" },
+                            onOpenProgress = { tab = "Analytics" }
+                        )
                     }
                     "Analytics" -> {
                         val dayKeys = (0..6).map { offset ->
@@ -516,6 +504,54 @@ fun ExelixApp(dao: VocabDao) {
         },
         dismissButton = { TextButton(onClick = { showImportPreview = false }) { Text("Cancel") } }
     )
+    if (selectedTreeWord != null) {
+        val selected = selectedTreeWord!!
+        AlertDialog(
+            onDismissRequest = { selectedTreeWord = null },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(selected.word, style = MaterialTheme.typography.headlineSmall)
+                    Text(selected.partOfSpeech.ifBlank { "Vocabulary" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    if (selected.banglaMeaning.isNotBlank()) {
+                        Text("বাংলা অর্থ", color = Color(0xFF79DCA5), style = MaterialTheme.typography.titleSmall)
+                        Text(selected.banglaMeaning)
+                    }
+                    if (selected.englishDefinition.isNotBlank()) {
+                        Text("Definition", style = MaterialTheme.typography.titleSmall)
+                        Text(selected.englishDefinition)
+                    }
+                    if (!selected.synonym.isNullOrBlank()) { Text("Synonyms", style = MaterialTheme.typography.titleSmall); Text(selected.synonym!!) }
+                    if (!selected.antonym.isNullOrBlank()) { Text("Antonyms", style = MaterialTheme.typography.titleSmall); Text(selected.antonym!!) }
+                    if (!selected.exampleSentence.isNullOrBlank()) { Text("Example", style = MaterialTheme.typography.titleSmall); Text("“${selected.exampleSentence}”") }
+                    if (!selected.collocation.isNullOrBlank()) { Text("Collocations", style = MaterialTheme.typography.titleSmall); Text(selected.collocation!!) }
+                    Text("Learning status: ${selected.masteryStatus}", style = MaterialTheme.typography.labelMedium)
+                    if (selected.tags.isNotBlank()) Text("Branches: ${selected.tags}")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    word = selected.word
+                    meaning = selected.banglaMeaning
+                    definition = selected.englishDefinition
+                    pos = selected.partOfSpeech
+                    example = selected.exampleSentence.orEmpty()
+                    synonyms = selected.synonym.orEmpty()
+                    antonyms = selected.antonym.orEmpty()
+                    collocations = selected.collocation.orEmpty()
+                    source = selected.examSourceRef.orEmpty()
+                    tags = selected.tags
+                    editingId = selected.id
+                    selectedTreeWord = null
+                    showAdd = true
+                }) { Text("Edit word") }
+            },
+            dismissButton = { TextButton(onClick = { selectedTreeWord = null }) { Text("Close") } }
+        )
+    }
     if (pendingDelete != null) AlertDialog(
         onDismissRequest = { pendingDelete = null },
         title = { Text("Delete vocabulary?") },
@@ -573,6 +609,156 @@ fun ExelixApp(dao: VocabDao) {
             },
             dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } }
         )
+    }
+}
+
+
+@Composable
+private fun WordTreeHome(
+    words: List<VocabWord>,
+    dueCount: Int,
+    masteredCount: Int,
+    learningCount: Int,
+    onOpenWord: (VocabWord) -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenReview: () -> Unit,
+    onOpenProgress: () -> Unit
+) {
+    val forest = Color(0xFF071A17)
+    val leaf = Color(0xFF8DEB77)
+    var query by remember { mutableStateOf("") }
+    var chosenBranch by remember { mutableStateOf<String?>(null) }
+    val categories = remember(words) {
+        words.flatMap { entry ->
+            val names = entry.tags.split(',', ';', '|').map { it.trim() }.filter { it.isNotBlank() }
+            (if (names.isEmpty()) listOf("General") else names.take(3)).map { it to entry }
+        }.groupBy({ it.first }, { it.second })
+            .mapValues { (_, entries) -> entries.distinctBy { it.id } }
+            .toList()
+            .sortedByDescending { it.second.size }
+    }
+    val visibleWords = remember(words, chosenBranch, query) {
+        words.filter { entry ->
+            (chosenBranch == null || entry.tags.split(',', ';', '|').any { it.trim().equals(chosenBranch, true) } || (chosenBranch == "General" && entry.tags.isBlank())) &&
+                (query.isBlank() || listOf(entry.word, entry.banglaMeaning, entry.englishDefinition, entry.tags, entry.synonym.orEmpty()).any { it.contains(query, true) })
+        }.sortedBy { it.word.lowercase() }
+    }
+    val total = words.size
+    val progress = if (total == 0) 0 else masteredCount * 100 / total
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = forest),
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("🌿  Exelix", color = leaf, style = MaterialTheme.typography.titleMedium)
+                Text("The Word Tree", color = Color(0xFFFFE69A), style = MaterialTheme.typography.headlineMedium)
+                Text("Every word has a place.", color = Color(0xFFE1E9D8), style = MaterialTheme.typography.bodyMedium)
+                Text("🌳", style = MaterialTheme.typography.displayLarge)
+                Text("$total words growing in your tree", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TreeMetric("🌱", "Mastered", masteredCount.toString(), Modifier.weight(1f))
+                    TreeMetric("🍃", "Learning", learningCount.toString(), Modifier.weight(1f))
+                    TreeMetric("🔥", "To revise", dueCount.toString(), Modifier.weight(1f))
+                }
+                LinearProgressIndicator(
+                    progress = { progress / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = leaf,
+                    trackColor = Color(0xFF29463A)
+                )
+                Text("$progress% mastered", color = Color(0xFFCDEBCB), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Search words and branches") },
+            leadingIcon = { Text("⌕", style = MaterialTheme.typography.headlineSmall) },
+            shape = RoundedCornerShape(18.dp)
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (chosenBranch == null) "Explore your branches" else chosenBranch!!, style = MaterialTheme.typography.titleLarge)
+            if (chosenBranch != null) TextButton(onClick = { chosenBranch = null }) { Text("All branches") }
+        }
+        if (categories.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your tree is waiting for its first leaves.", style = MaterialTheme.typography.titleMedium)
+                    Text("Add vocabulary and assign branch names in the Tags field. Each tag becomes a branch here.")
+                    Button(onClick = onOpenLibrary) { Text("Add your first words") }
+                }
+            }
+        } else if (chosenBranch == null && query.isBlank()) {
+            categories.chunked(2).forEachIndexed { index, pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { (name, entries) ->
+                        Card(
+                            onClick = { chosenBranch = name },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = if (index % 2 == 0) Color(0xFF102B25) else Color(0xFF172638))
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 17.dp, horizontal = 10.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(if (index % 3 == 0) "🌿" else if (index % 3 == 1) "🍀" else "🌱", style = MaterialTheme.typography.headlineMedium)
+                                Text(name, style = MaterialTheme.typography.titleSmall, color = Color(0xFFEAF4E7), maxLines = 2)
+                                Text("${entries.size} words", color = leaf, style = MaterialTheme.typography.labelMedium)
+                                Text("Explore branch  ›", color = Color(0xFFB6C9B9), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        if (chosenBranch != null || query.isNotBlank()) {
+            Text("${visibleWords.size} words in this view", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            if (visibleWords.isEmpty()) Text("No matching words in this branch.")
+            visibleWords.take(250).forEach { entry ->
+                Card(
+                    onClick = { onOpenWord(entry) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(if (entry.masteryStatus == "Mastered") "🍃" else if (entry.masteryStatus == "Learning") "🌱" else "🌾", style = MaterialTheme.typography.titleLarge)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(entry.word, style = MaterialTheme.typography.titleMedium)
+                            if (entry.banglaMeaning.isNotBlank()) Text(entry.banglaMeaning, color = MaterialTheme.colorScheme.secondary)
+                            Text(entry.partOfSpeech.ifBlank { entry.masteryStatus }, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text("›", style = MaterialTheme.typography.headlineSmall, color = leaf)
+                    }
+                }
+            }
+            if (visibleWords.size > 250) Text("Showing the first 250 results. Refine your search to narrow the branch.", style = MaterialTheme.typography.bodySmall)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onOpenLibrary, modifier = Modifier.weight(1f)) { Text("Explore words") }
+            Button(onClick = onOpenReview, modifier = Modifier.weight(1f)) { Text("Revision garden") }
+        }
+        OutlinedButton(onClick = onOpenProgress, modifier = Modifier.fillMaxWidth()) { Text("View your learning progress  →") }
+    }
+}
+
+@Composable
+private fun TreeMetric(emoji: String, label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = Color(0xFF19352C)), shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(9.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+            Text(emoji, style = MaterialTheme.typography.titleMedium)
+            Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(label, color = Color(0xFFBBD4C1), style = MaterialTheme.typography.labelSmall)
+        }
     }
 }
 
