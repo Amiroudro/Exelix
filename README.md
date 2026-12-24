@@ -12,13 +12,24 @@ Exelix is a personal vocabulary-learning app. **Android-native APK reconstructio
 ## Native Android features
 - Offline Room database.
 - Vocabulary add/edit/delete/search with recovered metadata (Bangla meaning, definition, part of speech, examples, synonyms, antonyms, collocations, source, tags).
-- Home dashboard: word count, due count, mastery/learning stats, today's reviews, and last-7-days review count and recall percentage.
+- **The Word Tree is the default home:** interactive illustrated tree, live branch counts, search, branch navigation, word details, and progress indicators.
+- Nested tree branches use slash-separated tags (for example `Politics/Government/Policy`); comma-separated tags can assign a word to multiple branches.
+- Related-word navigation connects saved words through shared tags and synonym metadata.
+- Revision Garden: due queue with Again/Remembered actions and reconstructed spaced-review intervals.
+- Achievement milestones are calculated from the local vocabulary count, mastered words, and study streak.
+- Learning analytics include word mastery, daily review activity, recall, and streaks.
 - Review queue with Again/Remembered, reconstructed approximate intervals (Again ~10 minutes; remembered 1, 3, 7, 14, 30 days).
 - Study history and analytics.
 - CSV/TSV import with preview, duplicate detection, delimiter/header mapping, quoted and multiline fields, limits, and validation.
 - JSON backup format v2 includes vocabulary, review history, daily goal, and theme. Restore merges vocabulary, maps history to local IDs, skips duplicates, and validates data.
 - Version 1 vocabulary-only JSON backups remain supported.
 - Markdown vocabulary export/import for the reconstruction's own portable format; Markdown import includes preview and duplicate-safe merge (CI build/tests passed in run #111; not confirmed original-format compatible).
+
+## Word Tree experience
+- The illustrated branch map is a functional navigation surface, not a static background image.
+- Branch counts and word details are derived from local Room records. Empty libraries show an add-vocabulary path rather than fabricated sample content.
+- The current tree uses existing tag data; add hierarchical tags in the word editor to populate deeper levels.
+- The dark theme uses the forest palette. Light and system appearance preferences remain available.
 
 ## Build and verification
 - GitHub Actions workflow: `.github/workflows/android-build.yml`.
