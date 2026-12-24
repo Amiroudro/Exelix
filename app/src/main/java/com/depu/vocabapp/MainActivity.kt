@@ -704,7 +704,7 @@ private fun WordTreeHome(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(if (chosenBranch == null) "Explore your branches" else chosenBranch!!.replace("/", "  ›  "), style = MaterialTheme.typography.titleLarge)
-            if (chosenBranch != null) TextButton(onClick = { chosenBranch = chosenBranch!!.substringBeforeLast("/", "").ifBlank { "" }.ifBlank { null } }) { Text("Back") }
+            if (chosenBranch != null) TextButton(onClick = { chosenBranch = chosenBranch!!.substringBeforeLast("/", "").takeIf { it.isNotBlank() } }) { Text("Back") }
         }
         if (categories.isEmpty()) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
