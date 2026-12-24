@@ -537,6 +537,23 @@ fun ExelixApp(dao: VocabDao) {
                     if (!selected.collocation.isNullOrBlank()) { Text("Collocations", style = MaterialTheme.typography.titleSmall); Text(selected.collocation!!) }
                     Text("Learning status: ${selected.masteryStatus}", style = MaterialTheme.typography.labelMedium)
                     if (selected.tags.isNotBlank()) Text("Branches: ${selected.tags}")
+                    val selectedTags = selected.tags.split(',', ';', '|').map { it.trim().lowercase() }.filter { it.isNotBlank() }
+                    val related = words.asSequence().filter { candidate ->
+                        candidate.id != selected.id && (
+                            (selectedTags.isNotEmpty() && candidate.tags.split(',', ';', '|').any { it.trim().lowercase() in selectedTags }) ||
+                            candidate.synonym.orEmpty().split(',', ';').any { it.trim().equals(selected.word, true) } ||
+                            selected.synonym.orEmpty().split(',', ';').any { syn -> syn.trim().equals(candidate.word, true) }
+                        )
+                    }.distinctBy { it.id }.take(8).toList()
+                    if (related.isNotEmpty()) {
+                        Text("Related words in your tree", style = MaterialTheme.typography.titleSmall, color = Color(0xFF79DCA5))
+                        related.forEach { relatedWord ->
+                            TextButton(onClick = { selectedTreeWord = relatedWord }, modifier = Modifier.fillMaxWidth()) {
+                                Text("${relatedWord.word}  ·  ${relatedWord.banglaMeaning}", modifier = Modifier.weight(1f))
+                                Text("›")
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
