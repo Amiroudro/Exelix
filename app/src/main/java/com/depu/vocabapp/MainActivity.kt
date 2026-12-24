@@ -199,7 +199,7 @@ fun ExelixApp(dao: VocabDao) {
     val due = ReviewQueue.dueFirst(words, System.currentTimeMillis())
     val filtered = words.filter { listOf(it.word, it.banglaMeaning, it.englishDefinition, it.partOfSpeech, it.tags, it.synonym.orEmpty(), it.antonym.orEmpty(), it.collocation.orEmpty(), it.examSourceRef.orEmpty()).any { value -> value.contains(search, ignoreCase = true) } }
 
-    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = Color(0xFF66C99B), secondary = Color(0xFFFF8585)) else lightColorScheme(primary = Color(0xFF176B48), secondary = Color(0xFFD62828))) {
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(primary = Color(0xFF8DEB77), secondary = Color(0xFFFFD36D), background = Color(0xFF071A17), surface = Color(0xFF10251F), surfaceVariant = Color(0xFF19352C), onBackground = Color(0xFFEAF4E7), onSurface = Color(0xFFEAF4E7)) else lightColorScheme(primary = Color(0xFF176B48), secondary = Color(0xFFB7791F))) {
         Scaffold(
             topBar = { TopAppBar(title = { Column { Text("Exelix"); Text("The Word Tree • Every word has a place", style = MaterialTheme.typography.bodySmall) } }) },
             bottomBar = {
