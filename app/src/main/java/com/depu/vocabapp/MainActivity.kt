@@ -213,7 +213,7 @@ fun ExelixApp(dao: VocabDao) {
                             else -> Icons.Default.MoreHoriz
                         }
                         NavigationBarItem(
-                            selected = tab == name || (name == "More" && tab in listOf("Analytics", "Backup", "Settings")),
+                            selected = tab == name || (name == "More" && tab in listOf("Analytics", "Backup", "Settings", "Achievements")),
                             onClick = { tab = name },
                             label = { Text(when (name) { "Home" -> "Word Tree"; "Library" -> "Explore"; "History" -> "Progress"; else -> name }) },
                             icon = { Icon(icon, contentDescription = name) }
@@ -286,11 +286,42 @@ fun ExelixApp(dao: VocabDao) {
                         Text("Recall rate is the share of review attempts marked Remembered. It is a learning signal, not a grade.", style = MaterialTheme.typography.bodySmall)
                         if (allReviewCount == 0) Text("No review history yet. Review vocabulary to start building analytics.")
                     }
+                    "Achievements" -> {
+                        val streakDays = StudyStreak.calculate(allReviewTimestamps)
+                        val milestones = listOf(
+                            Triple("First Leaf", "Save your first vocabulary word.", wordCount >= 1),
+                            Triple("Growing Branch", "Collect 50 vocabulary words.", wordCount >= 50),
+                            Triple("Word Grove", "Collect 250 vocabulary words.", wordCount >= 250),
+                            Triple("First Mastery", "Master your first word.", masteredCount >= 1),
+                            Triple("Forest Keeper", "Master 100 words.", masteredCount >= 100),
+                            Triple("Seven-Day Flame", "Study on seven consecutive days.", streakDays >= 7)
+                        )
+                        Text("Achievements", style = MaterialTheme.typography.headlineSmall)
+                        Text("Small steps grow into a strong vocabulary.", style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SummaryCard("Unlocked", milestones.count { it.third }.toString(), Modifier.weight(1f))
+                            SummaryCard("Available", (milestones.size - milestones.count { it.third }).toString(), Modifier.weight(1f))
+                        }
+                        milestones.forEach { (title, description, unlocked) ->
+                            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = if (unlocked) Color(0xFF173B2A) else MaterialTheme.colorScheme.surface)) {
+                                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text(if (unlocked) "🏆" else "🔒", style = MaterialTheme.typography.headlineMedium)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(title, style = MaterialTheme.typography.titleMedium)
+                                        Text(description, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(if (unlocked) "Unlocked" else "Locked", color = if (unlocked) Color(0xFF8DEB77) else MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        Text("Achievements are calculated from your local vocabulary and review history.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    }
                     "More" -> {
                         Text("Your learning forest", style = MaterialTheme.typography.headlineSmall)
                         Text("Track your growth, protect your vocabulary, and shape your study experience.")
                         listOf(
                             Triple("Analytics", "Learning trends, recall, activity, and streaks.", "Analytics"),
+                            Triple("Achievements", "Celebrate vocabulary milestones and consistent study.", "Achievements"),
                             Triple("Backup & transfer", "Export or restore your vocabulary backup.", "Backup"),
                             Triple("Settings", "Daily goal, appearance, and preferences.", "Settings")
                         ).forEach { (title, description, destination) ->
